@@ -1,10 +1,8 @@
-import { ShieldCheck, Users, GraduationCap } from 'lucide-react';
+import { ShieldCheck, Users } from 'lucide-react';
 
 // The four selectable roles shown at the top of the login card.
 const ROLES = [
   { key: 'Admin', label: 'Admin', icon: ShieldCheck },
-  { key: 'Teacher', label: 'Teacher', icon: Users },
-  { key: 'Student', label: 'Student', icon: GraduationCap },
   { key: 'Parent', label: 'Parent', icon: Users },
 ];
 

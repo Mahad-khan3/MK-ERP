@@ -1,28 +1,30 @@
-﻿import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+﻿import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import { roleHomePath } from './contexts/AuthContext';
 
 const AboutUs = lazy(() => import('./pages/AboutUs'));
 const Login = lazy(() => import('./pages/Login'));
-const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const VerifyOTP = lazy(() => import('./pages/VerifyOTP'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
-const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
-const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 const SchoolDashboard = lazy(() => import('./pages/SchoolDashboard'));
-const SuperAdminDashboard = lazy(() => import('./pages/SuperAdminDashboard'));
 const Students = lazy(() => import('./pages/Students'));
 const StudentProfiles = lazy(() => import('./pages/StudentProfiles'));
-const FeeManagement = lazy(() => import('./pages/FeeManagement'));
+const FinanceManagement = lazy(() => import('./pages/FinanceManagement'));
 const Teachers = lazy(() => import('./pages/Teachers'));
 const TeacherProfiles = lazy(() => import('./pages/TeacherProfiles'));
+const Appraisals = lazy(() => import('./pages/Appraisals'));
+const Notifications = lazy(() => import('./pages/Notifications'));
+const BackupRestore = lazy(() => import('./pages/BackupRestore'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Settings = lazy(() => import('./pages/Settings'));
+const RolePortal = lazy(() => import('./pages/RolePortal'));
+const UserManagement = lazy(() => import('./pages/UserManagement'));
 
 const PageTransition = ({ children }) => {
   const [visible, setVisible] = useState(false);
@@ -42,10 +44,35 @@ const LoadingFallback = () => (
   </div>
 );
 
+const AdminRoute = ({ children }) => (
+  <ProtectedRoute roles={['school_admin']}>
+    {children}
+  </ProtectedRoute>
+);
+
+const PortalRoute = () => (
+  <ProtectedRoute roles={['school_admin', 'parent', 'employee', 'principal', 'accountant', 'receptionist']}>
+    <PageTransition><RolePortal /></PageTransition>
+  </ProtectedRoute>
+);
+
+const NotFound = () => (
+  <div className="min-h-screen flex items-center justify-center px-4" style={{ background: 'var(--bg-primary)' }}>
+    <div className="text-center">
+      <p className="text-6xl font-bold text-[var(--accent)]">404</p>
+      <h1 className="text-2xl font-bold text-[var(--text-primary)] mt-3">Page not found</h1>
+      <p className="text-[var(--text-secondary)] mt-2">The page you requested does not exist.</p>
+      <Link to="/dashboard" className="inline-block mt-6 px-5 py-3 rounded-xl bg-[var(--accent)] text-white font-semibold">
+        Back to dashboard
+      </Link>
+    </div>
+  </div>
+);
+
 const RootRedirect = () => {
   const { user, loading } = useAuth();
   if (loading) return <LoadingFallback />;
-  if (user) return <Navigate to={user.role === 'superadmin' ? '/super-admin' : '/dashboard'} replace />;
+  if (user) return <Navigate to={roleHomePath(user.role)} replace />;
   return <Navigate to="/login" replace />;
 };
 
@@ -62,57 +89,78 @@ function App() {
             <Route path="/" element={<RootRedirect />} />
             <Route path="/about-us" element={<PageTransition><AboutUs /></PageTransition>} />
             <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
-            <Route path="/register" element={<PageTransition><Register /></PageTransition>} />
             <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />
             <Route path="/verify-otp" element={<PageTransition><VerifyOTP /></PageTransition>} />
             <Route path="/reset-password" element={<PageTransition><ResetPassword /></PageTransition>} />
-            <Route path="/verify-email" element={<PageTransition><VerifyEmail /></PageTransition>} />
-            <Route path="/auth/callback" element={<PageTransition><AuthCallback /></PageTransition>} />
             <Route path="/dashboard" element={
-              <ProtectedRoute>
+              <AdminRoute>
                 <PageTransition><SchoolDashboard /></PageTransition>
-              </ProtectedRoute>
+              </AdminRoute>
             } />
             <Route path="/students" element={
-              <ProtectedRoute>
+              <AdminRoute>
                 <PageTransition><Students /></PageTransition>
-              </ProtectedRoute>
+              </AdminRoute>
             } />
             <Route path="/student-profiles" element={
-              <ProtectedRoute>
+              <AdminRoute>
                 <PageTransition><StudentProfiles /></PageTransition>
-              </ProtectedRoute>
+              </AdminRoute>
+            } />
+            <Route path="/finance" element={
+              <AdminRoute>
+                <PageTransition><FinanceManagement /></PageTransition>
+              </AdminRoute>
             } />
             <Route path="/fee-management" element={
-              <ProtectedRoute>
-                <PageTransition><FeeManagement /></PageTransition>
-              </ProtectedRoute>
+              <AdminRoute>
+                <PageTransition><FinanceManagement /></PageTransition>
+              </AdminRoute>
             } />
             <Route path="/teachers" element={
-              <ProtectedRoute>
+              <AdminRoute>
                 <PageTransition><Teachers /></PageTransition>
-              </ProtectedRoute>
+              </AdminRoute>
             } />
             <Route path="/teacher-profiles" element={
-              <ProtectedRoute>
+              <AdminRoute>
                 <PageTransition><TeacherProfiles /></PageTransition>
-              </ProtectedRoute>
+              </AdminRoute>
+            } />
+            <Route path="/appraisals" element={
+              <AdminRoute>
+                <PageTransition><Appraisals /></PageTransition>
+              </AdminRoute>
+            } />
+            <Route path="/notifications" element={
+              <AdminRoute>
+                <PageTransition><Notifications /></PageTransition>
+              </AdminRoute>
+            } />
+            <Route path="/backups" element={
+              <AdminRoute>
+                <PageTransition><BackupRestore /></PageTransition>
+              </AdminRoute>
             } />
             <Route path="/reports" element={
-              <ProtectedRoute>
+              <AdminRoute>
                 <PageTransition><Reports /></PageTransition>
-              </ProtectedRoute>
+              </AdminRoute>
             } />
             <Route path="/settings" element={
-              <ProtectedRoute>
+              <AdminRoute>
                 <PageTransition><Settings /></PageTransition>
-              </ProtectedRoute>
+              </AdminRoute>
             } />
-            <Route path="/super-admin" element={
-              <ProtectedRoute requireSuperAdmin>
-                <PageTransition><SuperAdminDashboard /></PageTransition>
-              </ProtectedRoute>
+            <Route path="/users" element={
+              <AdminRoute>
+                <PageTransition><UserManagement /></PageTransition>
+              </AdminRoute>
             } />
+            <Route path="/parent-dashboard" element={<PortalRoute />} />
+            <Route path="/staff-dashboard" element={<PortalRoute />} />
+            <Route path="/portal" element={<PortalRoute />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
           </Suspense>
         </div>

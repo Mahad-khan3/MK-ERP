@@ -2,7 +2,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
-  GraduationCap,
   BookOpen,
   Calendar,
   ChartColumn,
@@ -13,11 +12,10 @@ import {
   ArrowRight,
   LoaderCircle,
 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth, roleHomePath } from '../contexts/AuthContext';
 import schoolBg from '../school.webp';
-import RoleTabs from '../components/auth/RoleTabs';
+import logoImg from '../logo.png';
 import InputField from '../components/auth/InputField';
-import SocialButtons from '../components/auth/SocialButtons';
 
 // Left-hand feature highlights.
 const FEATURES = [
@@ -26,20 +24,11 @@ const FEATURES = [
   { icon: ChartColumn, label: 'Reports &\nAnalytics' },
 ];
 
-// Landing route for each role after a successful login.
-const ROLE_HOME = {
-  Admin: '/dashboard',
-  Teacher: '/dashboard',
-  Student: '/dashboard',
-  Parent: '/dashboard',
-};
-
 const Login = () => {
   const { user, login } = useAuth();
   const navigate = useNavigate();
 
-  const [selectedRole, setSelectedRole] = useState('Admin');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -48,9 +37,9 @@ const Login = () => {
 
   // Restore a remembered email address on first render.
   useEffect(() => {
-    const savedEmail = localStorage.getItem('rememberedEmail');
-    if (savedEmail) {
-      setEmail(savedEmail);
+    const savedIdentifier = localStorage.getItem('rememberedEmail');
+    if (savedIdentifier) {
+      setIdentifier(savedIdentifier);
       setRememberMe(true);
     }
   }, []);
@@ -58,20 +47,19 @@ const Login = () => {
   // If the user is already authenticated, send them to their dashboard.
   useEffect(() => {
     if (user) {
-      navigate(user.role === 'superadmin' ? '/super-admin' : '/dashboard', { replace: true });
+      const home = roleHomePath(user.role);
+      if (home !== '/login') navigate(home, { replace: true });
     }
   }, [user, navigate]);
 
   const validate = () => {
     const nextErrors = {};
-    const username = email.trim();
-    if (username.length < 3) {
-      nextErrors.email = 'Username must be at least 3 characters';
-    } else if (/\s/.test(username)) {
-      nextErrors.email = 'Username cannot contain spaces';
+    const value = identifier.trim();
+    if (value.length < 3) {
+      nextErrors.identifier = 'School name / User ID must be at least 3 characters';
     }
-    if (password.length < 4) {
-      nextErrors.password = 'Password must be at least 4 characters';
+    if (password.length < 8) {
+      nextErrors.password = 'Password must be at least 8 characters';
     }
     return nextErrors;
   };
@@ -88,18 +76,17 @@ const Login = () => {
 
     setLoading(true);
     try {
-      // AuthContext POSTs { email, password, role } to /api/auth/login via axios.
-      const result = await login(email.trim(), password, selectedRole.toLowerCase());
+      const result = await login(identifier.trim(), password);
 
       if (result.success) {
         if (rememberMe) {
-          localStorage.setItem('rememberedEmail', email.trim());
+          localStorage.setItem('rememberedEmail', identifier.trim());
         } else {
           localStorage.removeItem('rememberedEmail');
         }
-        toast.success(`Welcome back, ${selectedRole}!`);
-        const target = result.role === 'superadmin' ? '/super-admin' : ROLE_HOME[selectedRole];
-        navigate(target, { replace: true });
+        toast.success('Login successful');
+        const home = roleHomePath(result.role);
+        if (home !== '/login') navigate(home, { replace: true });
       } else {
         toast.error(result.message || 'Login failed. Please try again.');
       }
@@ -122,13 +109,14 @@ const Login = () => {
         {/* ================= LEFT: HERO / BRANDING ================= */}
         <section className="flex-1 px-6 pb-6 pt-8 sm:px-10 lg:flex lg:flex-col lg:px-16 lg:py-12">
           {/* Logo (always visible) */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7c3aed] to-[#6d28d9] shadow-lg shadow-purple-500/30">
-              <GraduationCap className="h-6 w-6 text-white" strokeWidth={2.2} />
-            </div>
+          <div className="flex items-center gap-4">
+            <img
+              src={logoImg}
+              alt="SchoolCRM Logo"
+              className="h-20 w-20 shrink-0 rounded-2xl bg-gradient-to-br from-[#7c3aed] to-[#4f46e5] object-contain p-2 shadow-lg shadow-purple-500/30 sm:h-24 sm:w-24"
+            />
             <div>
-              <h1 className="text-xl font-bold leading-tight text-white drop-shadow">MF School Portal</h1>
-              <p className="text-xs text-white/80 drop-shadow">Smart Education. Better Future.</p>
+              <h1 className="text-2xl font-bold leading-tight text-white drop-shadow sm:text-3xl">MK ERP</h1>
             </div>
           </div>
 
@@ -183,9 +171,6 @@ const Login = () => {
         {/* ================= RIGHT: LOGIN CARD ================= */}
         <section className="flex flex-1 items-center justify-center px-4 pb-10 sm:px-10 lg:px-16">
           <div className="w-[90%] max-w-[420px] rounded-2xl border border-white/60 bg-white/90 p-7 shadow-xl shadow-purple-500/20 backdrop-blur-md transition-all duration-300 sm:p-8">
-            {/* Role tabs */}
-            <RoleTabs value={selectedRole} onChange={setSelectedRole} />
-
             {/* Heading */}
             <div className="mt-6 text-center">
               <h3 className="text-[22px] font-bold text-[#1e1b4b]">Login to Your Account</h3>
@@ -197,15 +182,15 @@ const Login = () => {
               <InputField
                 icon={User}
                 type="text"
-                name="username"
-                placeholder="Enter Username"
+                name="identifier"
+                placeholder="School Name / User ID"
                 autoComplete="username"
-                value={email}
+                value={identifier}
                 onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+                  setIdentifier(e.target.value);
+                  if (errors.identifier) setErrors((prev) => ({ ...prev, identifier: '' }));
                 }}
-                error={errors.email}
+                error={errors.identifier}
               />
 
               <InputField
@@ -271,28 +256,10 @@ const Login = () => {
               </button>
             </form>
 
-            {/* Divider */}
-            <div className="my-6 flex items-center gap-3">
-              <div className="h-px flex-1 bg-gray-200" />
-              <span className="text-xs text-gray-400">or continue with</span>
-              <div className="h-px flex-1 bg-gray-200" />
-            </div>
-
-            {/* Social buttons */}
-            <SocialButtons
-              onSelect={(provider) => toast(`${provider} sign-in is coming soon`, { icon: '🔗' })}
-            />
-
             {/* Footer */}
-            <p className="mt-6 text-center text-xs text-gray-500">
-              Don't have an account?{' '}
-              <Link
-                to="/register"
-                className="font-semibold text-[#7c3aed] transition-colors duration-200 hover:underline"
-              >
-                Sign Up
-              </Link>
-            </p>
+            <div className="mt-6 border-t border-gray-200 pt-5 text-center">
+              <p className="text-xs text-gray-500">Student and teacher accounts are created by your School Admin.</p>
+            </div>
           </div>
         </section>
       </div>

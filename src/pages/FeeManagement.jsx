@@ -2,6 +2,7 @@
 import axios from 'axios';
 import DashboardLayout from '../components/DashboardLayout';
 import { Download, Search, CheckCircle, XCircle, AlertTriangle, DollarSign } from 'lucide-react';
+import { fetchAllPages } from '../lib/apiClient';
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -37,11 +38,11 @@ const FeeManagement = () => {
       const [feesRes, allFeesRes, studentsRes] = await Promise.all([
         axios.get(`/api/fees?month=${selectedMonth}&year=${selectedYear}`, { headers }),
         axios.get('/api/fees', { headers }),
-        axios.get('/api/students', { headers })
+        fetchAllPages('/api/students', { headers })
       ]);
       setFees(feesRes.data);
       setAllFees(allFeesRes.data);
-      setStudents(studentsRes.data);
+      setStudents(studentsRes);
       setDataLoaded(true);
     } catch (err) {
       console.error('Failed to fetch data:', err);

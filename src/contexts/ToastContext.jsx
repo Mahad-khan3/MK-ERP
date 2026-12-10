@@ -63,6 +63,7 @@ export function ToastProvider({ children }) {
 }
 
 function ToastItem({ toast, onClose }) {
+  const [value, setValue] = useState(toast.defaultValue || '');
   const colors = {
     success: 'border-[var(--success-border)]/60 bg-[var(--success-bg)]',
     error: 'border-[var(--danger-border)]/60 bg-[var(--danger-bg)]',
@@ -97,7 +98,6 @@ function ToastItem({ toast, onClose }) {
   }
 
   if (toast.type === 'prompt') {
-    const [value, setValue] = useState(toast.defaultValue || '');
     return (
       <div className={`pointer-events-auto rounded-xl border ${colors.prompt} backdrop-blur-md shadow-2xl p-4 animate-slide-in`}>
         <p className="text-[var(--text-primary)] text-sm mb-3">{toast.message}</p>

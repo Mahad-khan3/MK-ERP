@@ -18,6 +18,10 @@ const LandingPage = () => {
   const [showWhatsApp, setShowWhatsApp] = useState(false);
   const [lastScrollY, setLastScrollY] = useState(0);
 
+  const handleGetStarted = () => {
+    navigate('/register');
+  };
+
   useEffect(() => {
     const handleScroll = () => {
       const currentY = window.scrollY;
@@ -33,7 +37,7 @@ const LandingPage = () => {
   }, [lastScrollY]);
 
   const announcements = [
-    "3 Days Free Trial",
+    "Complete School ERP",
     "Complete School CRM",
     "Student Management",
     "Teacher Management",
@@ -87,10 +91,10 @@ const LandingPage = () => {
   ];
 
   const faqs = [
-    { q: "Is the 3-day trial really free?", a: "Yes! You get complete access to all features for 3 days without any charges or credit card required." },
+    { q: "Do I need Google or an email address?", a: "No. Create your school account with just a school name and password, then log in with the same details." },
     { q: "Can I manage multiple classes?", a: "Absolutely! You can manage all classes from Nursery to Class 10, with sections A, B, C, and D." },
     { q: "How does fee management work?", a: "It's automatic! You can record payments, generate receipts, track pending dues, and everything is saved permanently." },
-    { q: "Is my data secure?", a: "100%! All data is encrypted, stored securely, and each school's data is completely isolated from others." }
+    { q: "Is my data secure?", a: "100%! Each school account is isolated and protected by School Admin authentication." }
   ];
 
   const [counts, setCounts] = useState({ schools: 0, students: 0, teachers: 0, receipts: 0 });
@@ -301,7 +305,7 @@ const LandingPage = () => {
               </div>
               <div className="text-left md:text-center">
                 <h3 className="text-lg font-bold text-[var(--text-primary)] mb-1">1. Create Your School Account</h3>
-                <p className="text-[var(--text-secondary)] text-sm">Sign up in seconds and set up your school profile with your school logo and basic details.</p>
+                <p className="text-[var(--text-secondary)] text-sm">Sign up with your school name and password, then log in with the same details.</p>
               </div>
             </div>
             <div className="scroll-hidden delay-200 flex-1 bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-2xl p-6 card-hover flex items-center gap-4 md:flex-col md:text-center">
@@ -330,12 +334,12 @@ const LandingPage = () => {
               Digitize your school, save valuable time, and manage everything from one secure platform.
             </p>
             <button
-              onClick={() => navigate('/register')}
+              onClick={handleGetStarted}
               className="ripple-btn bg-gradient-to-r from-[var(--accent)] to-[var(--accent-dark)] text-[var(--text-primary)] px-8 md:px-10 py-3 md:py-4 rounded-full font-bold text-base md:text-lg hover:scale-105 transition-transform mb-4"
             >
               Build My School Account
             </button>
-            <p className="text-[var(--text-secondary)] font-medium text-sm md:text-base">Free to Sign Up</p>
+            <p className="text-[var(--text-secondary)] font-medium text-sm md:text-base">School Name + Password. That is all.</p>
           </div>
         </div>
       </section>
@@ -440,10 +444,10 @@ const LandingPage = () => {
                   ))}
                 </ul>
                 <button
-                  onClick={() => navigate('/register')}
+                  onClick={handleGetStarted}
                   className="w-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-dark)] text-[var(--text-primary)] font-semibold py-3 px-6 rounded-xl transition-all hover:opacity-90"
                 >
-                  Start Free Trial
+                  Get Started
                 </button>
               </div>
             </div>
@@ -483,10 +487,10 @@ const LandingPage = () => {
                   ))}
                 </ul>
                 <button
-                  onClick={() => navigate('/register')}
+                  onClick={handleGetStarted}
                   className="w-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-dark)] text-[var(--text-primary)] font-semibold py-3 px-6 rounded-xl transition-all hover:opacity-90"
                 >
-                  Start Free Trial
+                  Get Started
                 </button>
               </div>
             </div>
@@ -530,10 +534,10 @@ const LandingPage = () => {
                   ))}
                 </ul>
                 <button
-                  onClick={() => navigate('/register')}
+                  onClick={handleGetStarted}
                   className="w-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-dark)] text-[var(--text-primary)] font-semibold py-3 px-6 rounded-xl transition-all hover:opacity-90"
                 >
-                  Start Free Trial
+                  Get Started
                 </button>
               </div>
             </div>
@@ -637,7 +641,7 @@ const LandingPage = () => {
                 icon: <svg className="w-10 h-10 text-[var(--accent)] mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> },
               { title: 'Mobile Friendly', desc: 'Access your school dashboard from any device, anywhere.',
                 icon: <svg className="w-10 h-10 text-[var(--accent)] mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg> },
-              { title: 'Affordable Pricing', desc: 'Budget-friendly plans designed for schools of all sizes.',
+              { title: 'Self-Service Setup', desc: 'Create your school account yourself with no monthly subscription.',
                 icon: <svg className="w-10 h-10 text-[var(--accent)] mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> },
               { title: 'Cloud Based', desc: 'No installation needed. Everything runs on the cloud securely.',
                 icon: <svg className="w-10 h-10 text-[var(--accent)] mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg> }

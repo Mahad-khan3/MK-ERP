@@ -24,9 +24,9 @@ const ResetPassword = () => {
     setError('');
     setSuccess('');
     if (password !== confirmPassword) { setError('Passwords do not match'); return; }
-    if (password.length < 4) { setError('Password must be at least 4 characters'); return; }
+    if (password.length < 8) { setError('Password must be at least 8 characters'); return; }
     setLoading(true);
-    const result = await resetPasswordOtp(email, password);
+    const result = await resetPasswordOtp(email, password, confirmPassword);
     if (result.success) {
       setSuccess('Password reset successful! Redirecting to login...');
       setTimeout(() => navigate('/login'), 2000);
@@ -67,7 +67,7 @@ const ResetPassword = () => {
             <div className="mb-6">
               <label className="block mb-3 font-medium" style={{ color: 'var(--text-primary)' }}>New Password</label>
               <div className="relative">
-                <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Min 4 characters"
+                <input type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Min 8 characters"
                   className="w-full px-5 py-4 pr-12 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 transition-all duration-200 border"
                   style={{ background: 'var(--bg-input)', borderColor: 'var(--border-primary)', color: 'var(--text-primary)' }} />
                 <button type="button" onClick={() => setShowPassword(!showPassword)}

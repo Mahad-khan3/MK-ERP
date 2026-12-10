@@ -1,11 +1,11 @@
-﻿import { useState, useEffect, useMemo } from 'react';
+﻿import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import DashboardLayout from '../components/DashboardLayout';
 import {
   Search, Users, CheckCircle2, Crown, IdCard, Wallet, Calendar, TrendingUp,
-  Printer, ChevronDown, ChevronUp, TriangleAlert, Clock, Send, Sparkles, Plus,
-  ArrowRight, X
+  Printer, ChevronDown, ChevronUp, TriangleAlert, Clock, Sparkles, Plus,
+  ArrowRight, X, Settings2
 } from 'lucide-react';
 
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -19,9 +19,16 @@ const shortDate = (d) => {
   return dt.toLocaleString('en-US', { month: 'short', year: 'numeric' });
 };
 const studentIdLabel = (s) => {
+  if (s.studentId) return s.studentId;
   const year = new Date(s.admissionDate || s.createdAt || Date.now()).getFullYear();
   const suffix = (s._id || '').slice(-3).toUpperCase() || '001';
   return `STU-${year}-${suffix}`;
+};
+const fullDate = (d) => {
+  if (!d) return '—';
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return '—';
+  return dt.toLocaleDateString('en-GB');
 };
 const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || 'S';
 
@@ -41,9 +48,23 @@ const StudentProfiles = () => {
   const [feeChanges, setFeeChanges] = useState({});
   const [savingChanges, setSavingChanges] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const navigate = useNavigate();
 
-  useEffect(() => { fetchStudents(); }, []);
+  const latestFeesByStudent = (rows) => {
+    const histories = {};
+    (rows || []).forEach((fee) => {
+      const studentId = String(fee.student?._id || fee.student || '');
+      if (!studentId) return;
+      if (!histories[studentId]) histories[studentId] = {};
+      const key = `${fee.month}-${fee.year}`;
+      if (!histories[studentId][key] || new Date(fee.createdAt) > new Date(histories[studentId][key].createdAt)) {
+        histories[studentId][key] = fee;
+      }
+    });
+    return Object.fromEntries(Object.entries(histories).map(([id, byMonth]) => [id, Object.values(byMonth)]));
+  };
 
   const fetchFeeHistory = async (studentId) => {
     try {
@@ -58,33 +79,28 @@ const StudentProfiles = () => {
     }
   };
 
-  const fetchStudents = async () => {
+  const fetchStudents = useCallback(async () => {
     try {
       setLoading(true);
       const token = localStorage.getItem('token');
-      const res = await axios.get('/api/students', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setStudents(res.data);
-      const feeResults = await Promise.all(res.data.map(s => fetchFeeHistory(s._id)));
-      const histories = {};
-      feeResults.forEach((feeData, i) => {
-        const latestMap = {};
-        (feeData || []).forEach(f => {
-          const key = `${f.month}-${f.year}`;
-          if (!latestMap[key] || new Date(f.createdAt) > new Date(latestMap[key].createdAt)) {
-            latestMap[key] = f;
-          }
-        });
-        histories[res.data[i]._id] = Object.values(latestMap);
-      });
-      setFeeHistories(histories);
+      const [studentRes, feeRes] = await Promise.all([
+        axios.get('/api/students', {
+          headers: { Authorization: `Bearer ${token}` },
+          params: { page, limit: 25 },
+        }),
+        axios.get('/api/fees', { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      setStudents(studentRes.data || []);
+      setTotalPages(Number(studentRes.headers['x-total-pages']) || 1);
+      setFeeHistories(latestFeesByStudent(feeRes.data));
     } catch (err) {
       console.error('Failed to fetch students:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
+
+  useEffect(() => { fetchStudents(); }, [fetchStudents]);
 
   const refreshStudentFees = async (studentId) => {
     const feeData = await fetchFeeHistory(studentId);
@@ -129,12 +145,9 @@ const StudentProfiles = () => {
 
   const getStudentStatus = (student) => {
     const history = getHistory(student._id);
-    const now = new Date();
-    const currentMonth = months[now.getMonth()];
-    const currentYear = now.getFullYear();
-    const currentFee = history.find(f => f.month === currentMonth && f.year === currentYear);
+    if (history.length === 0) return 'unpaid';
     const hasUnpaidDues = history.some(f => (f.remainingAmount || 0) > 0);
-    return currentFee && currentFee.paymentStatus === 'Paid' && !hasUnpaidDues ? 'paid' : 'unpaid';
+    return hasUnpaidDues ? 'unpaid' : 'paid';
   };
 
   const getTotalDue = (student) => getHistory(student._id).reduce((sum, f) => sum + (f.remainingAmount || 0), 0);
@@ -144,7 +157,7 @@ const StudentProfiles = () => {
     const currentMonth = months[now.getMonth()];
     const currentYear = now.getFullYear();
     const fee = getHistory(student._id).find(f => f.month === currentMonth && f.year === currentYear);
-    return fee || { paymentStatus: 'Unpaid', monthlyFee: student.monthlyFee, paidAmount: 0, remainingAmount: student.monthlyFee };
+    return fee || { paymentStatus: 'Pending', monthlyFee: student.monthlyFee, paidAmount: 0, remainingAmount: student.monthlyFee };
   };
 
   const filteredStudents = useMemo(() => students.filter(s => {
@@ -177,17 +190,6 @@ const StudentProfiles = () => {
     } catch (err) {
       console.error('Failed to download receipt:', err);
       alert('Failed to download report');
-    }
-  };
-
-  const sendReminder = (student) => {
-    const phone = (student.parentPhone || student.studentPhone || '').replace(/\D/g, '');
-    const due = getTotalDue(student);
-    const msg = `Dear Parent, this is a reminder that fee dues of ${formatPKR(due)} are pending for ${student.name} (${student.class} - ${student.section}). Please clear dues at your earliest convenience.`;
-    if (phone) {
-      window.open(`https://wa.me/${phone.startsWith('0') ? '92' + phone.slice(1) : phone}?text=${encodeURIComponent(msg)}`, '_blank');
-    } else {
-      alert('No phone number available for this student.');
     }
   };
 
@@ -395,8 +397,11 @@ const StudentProfiles = () => {
                           </div>
                         </div>
                         <button
-                          onClick={() => openPaymentModal(student)}
-                          className="mt-3 inline-flex items-center justify-center gap-2 self-start rounded-full bg-gradient-to-r from-[#EF4444] to-[#DC2626] px-4 py-2 text-[13px] font-semibold text-white shadow-[0_6px_16px_rgba(239,68,68,0.3)] hover:shadow-[0_10px_20px_rgba(239,68,68,0.4)] hover:-translate-y-0.5 transition-all"
+                          type="button"
+                          disabled
+                          aria-disabled="true"
+                          title="Use View Details to record a payment"
+                          className="mt-3 inline-flex cursor-not-allowed items-center justify-center gap-2 self-start rounded-full bg-gradient-to-r from-[#EF4444] to-[#DC2626] px-4 py-2 text-[13px] font-semibold text-white opacity-60 shadow-[0_6px_16px_rgba(239,68,68,0.3)]"
                         >
                           Pay Now <ArrowRight size={15} />
                         </button>
@@ -420,27 +425,43 @@ const StudentProfiles = () => {
                       View Details <ArrowRight size={15} />
                     </button>
                     <button
+                      onClick={() => navigate(`/students?search=${encodeURIComponent(student.name)}`)}
+                      className="inline-flex items-center gap-2 rounded-full bg-white/80 border border-white/70 px-4 py-2.5 text-[13px] font-semibold text-[#1E1B4B] shadow-[0_4px_12px_rgba(124,58,237,0.08)] hover:bg-white hover:-translate-y-0.5 transition-all"
+                    >
+                      <Settings2 size={15} /> Manage
+                    </button>
+                    <button
                       onClick={() => generateReceipt(student)}
                       className="inline-flex items-center gap-2 rounded-full bg-white/80 border border-white/70 px-4 py-2.5 text-[13px] font-semibold text-[#1E1B4B] shadow-[0_4px_12px_rgba(124,58,237,0.08)] hover:bg-white hover:-translate-y-0.5 transition-all"
                     >
                       <Printer size={15} /> Print Report
                     </button>
-                    {!paid && (
-                      <button
-                        onClick={() => sendReminder(student)}
-                        className="inline-flex items-center gap-2 rounded-full bg-white/80 border border-white/70 px-4 py-2.5 text-[13px] font-semibold text-[#1E1B4B] shadow-[0_4px_12px_rgba(124,58,237,0.08)] hover:bg-white hover:-translate-y-0.5 transition-all"
-                      >
-                        <Send size={15} /> Send Reminder
-                      </button>
-                    )}
                   </div>
 
                   {/* Expanded details / fee history */}
                   {isExpanded && (
                     <div className="relative mt-4 border-t border-white/70 pt-4 space-y-2">
-                      <div className="flex items-center justify-between mb-1">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+                        {[
+                          ['Student ID', studentIdLabel(student)],
+                          ['Admission No.', student.admissionNumber || '—'],
+                          ['Roll Number', student.rollNumber || '—'],
+                          ['Date of Birth', fullDate(student.dateOfBirth)],
+                          ['Previous School', student.previousSchool || '—'],
+                          ['Academic Year', student.academicInfo?.academicYear || '—'],
+                        ].map(([label, value]) => (
+                          <div key={label} className="rounded-xl bg-white/70 border border-white/70 p-2.5">
+                            <p className="text-[11px] text-[#6B7280]">{label}</p>
+                            <p className="text-[12px] font-semibold text-[#1E1B4B] truncate">{value}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between mb-1 gap-2">
                         <p className="text-[14px] font-semibold text-[#1E1B4B]">Fee History</p>
-                        <button onClick={() => setExpandedStudent(null)} className="text-[#6B7280] hover:text-[#1E1B4B]"><ChevronUp size={16} /></button>
+                        <div className="flex items-center gap-2">
+                          <button onClick={() => openPaymentModal(student)} className="rounded-full bg-[#EDE9FE] px-3 py-1.5 text-[11px] font-semibold text-[#6D28D9] hover:bg-[#DDD6FE]">Record Payment</button>
+                          <button onClick={() => setExpandedStudent(null)} className="text-[#6B7280] hover:text-[#1E1B4B]"><ChevronUp size={16} /></button>
+                        </div>
                       </div>
                       {history.length === 0 ? (
                         <p className="text-[13px] text-[#6B7280] text-center py-2">No fee history yet</p>
@@ -544,6 +565,14 @@ const StudentProfiles = () => {
             })}
           </div>
         )}
+
+        {totalPages > 1 && (
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-full border border-[#DDD6FE] bg-white/70 px-4 py-2 text-[12px] font-semibold text-[#5B21B6] disabled:opacity-40">Previous</button>
+            <span className="text-[12px] text-[#6B7280]">Page {page} of {totalPages}</span>
+            <button type="button" disabled={page >= totalPages} onClick={() => setPage(page + 1)} className="rounded-full border border-[#DDD6FE] bg-white/70 px-4 py-2 text-[12px] font-semibold text-[#5B21B6] disabled:opacity-40">Next</button>
+          </div>
+        )}
       </div>
 
       {/* Payment Modal */}
@@ -611,6 +640,7 @@ const StudentProfiles = () => {
           </div>
         </div>
       )}
+
     </DashboardLayout>
   );
 };

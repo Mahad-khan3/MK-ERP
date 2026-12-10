@@ -1,10 +1,9 @@
 ﻿import { Fragment, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import toast from 'react-hot-toast';
 import {
   GraduationCap,
-  User,
+  Building2,
   Lock,
   Eye,
   EyeOff,
@@ -16,20 +15,21 @@ import {
   ChartColumn,
 } from 'lucide-react';
 import InputField from '../components/auth/InputField';
+import { useAuth } from '../contexts/AuthContext';
 import schoolBg from '../school.webp';
 
-// Left-hand feature highlights (same as the login page).
 const FEATURES = [
   { icon: BookOpen, label: 'Students\nManagement' },
-  { icon: Calendar, label: 'Attendance\nTracking' },
-  { icon: ChartColumn, label: 'Reports &\nAnalytics' },
+  { icon: Calendar, label: 'Reports &\nRecords' },
+  { icon: ChartColumn, label: 'Finance &\nAnalytics' },
 ];
 
 const Register = () => {
   const navigate = useNavigate();
+  const { register } = useAuth();
 
   const [formData, setFormData] = useState({
-    username: '',
+    schoolName: '',
     password: '',
     confirmPassword: '',
   });
@@ -45,18 +45,13 @@ const Register = () => {
 
   const validate = () => {
     const nextErrors = {};
-    const username = formData.username.trim();
 
-    if (username.length < 3) {
-      nextErrors.username = 'Username must be at least 3 characters';
-    } else if (/\s/.test(username)) {
-      nextErrors.username = 'Username cannot contain spaces';
+    if (formData.schoolName.trim().length < 2) {
+      nextErrors.schoolName = 'School name is required';
     }
-
-    if (formData.password.length < 4) {
-      nextErrors.password = 'Password must be at least 4 characters';
+    if (formData.password.length < 8) {
+      nextErrors.password = 'Password must be at least 8 characters';
     }
-
     if (formData.confirmPassword !== formData.password) {
       nextErrors.confirmPassword = 'Passwords do not match';
     }
@@ -75,53 +70,46 @@ const Register = () => {
     }
 
     setLoading(true);
-    try {
-      const res = await axios.post('/api/auth/register', {
-        username: formData.username.trim().toLowerCase(),
-        password: formData.password,
-        role: 'Admin',
-      });
-      toast.success(res.data?.message || 'Account created successfully. Please login.');
+    const result = await register({
+      schoolName: formData.schoolName.trim(),
+      password: formData.password,
+      confirmPassword: formData.confirmPassword,
+    });
+
+    if (result.success) {
+      toast.success(result.data?.message || 'School account created. Please login.');
       navigate('/login');
-    } catch (err) {
-      const message = err.response?.data?.message || 'Registration failed';
-      toast.error(message);
-      setErrors({ username: message });
-    } finally {
-      setLoading(false);
+    } else {
+      toast.error(result.message || 'Registration failed');
     }
+    setLoading(false);
   };
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden font-poppins">
-      {/* Full-screen background image */}
       <img
         src={schoolBg}
-        alt="MF School campus"
+        alt="School campus"
         className="absolute inset-0 h-full w-full object-cover"
       />
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[1440px] flex-col lg:flex-row">
-        {/* ================= LEFT: HERO / BRANDING ================= */}
         <section className="flex-1 px-6 pb-6 pt-8 sm:px-10 lg:flex lg:flex-col lg:px-16 lg:py-12">
-          {/* Logo (always visible) */}
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#7c3aed] to-[#6d28d9] shadow-lg shadow-purple-500/30">
               <GraduationCap className="h-6 w-6 text-white" strokeWidth={2.2} />
             </div>
             <div>
-              <h1 className="text-xl font-bold leading-tight text-white drop-shadow">MF School Portal</h1>
-              <p className="text-xs text-white/80 drop-shadow">Smart Education. Better Future.</p>
+              <h1 className="text-xl font-bold leading-tight text-white drop-shadow">School ERP Portal</h1>
+              <p className="text-xs text-white/80 drop-shadow">One School. Complete Control.</p>
             </div>
           </div>
 
-          {/* Hero content - hidden on small screens */}
           <div className="mt-14 hidden sm:block lg:mt-24">
             <h2 className="font-poppins text-6xl font-extrabold italic leading-[0.95] text-white drop-shadow-lg sm:text-7xl xl:text-[88px]">
-              Welcome{' '}
+              Your{' '}
               <span className="relative inline-block -rotate-[4deg] text-[#a78bfa] drop-shadow-lg">
-                Aboard!
-                {/* Curved underline swoosh */}
+                School
                 <svg
                   className="absolute -bottom-3 left-0 h-5 w-full"
                   viewBox="0 0 200 20"
@@ -140,16 +128,15 @@ const Register = () => {
             </h2>
 
             <div className="mt-12">
-              <p className="text-xl font-bold text-white drop-shadow sm:text-2xl">Manage Your School Smartly</p>
-              <p className="mt-1 text-lg font-semibold text-white drop-shadow">with Our Advanced Portal 🚀</p>
+              <p className="text-xl font-bold text-white drop-shadow sm:text-2xl">Create your school account</p>
+              <p className="mt-1 text-lg font-semibold text-white drop-shadow">Login with the same school name and password.</p>
             </div>
 
-            {/* Feature icons row */}
             <div className="mt-10 flex items-stretch gap-5 sm:gap-7">
               {FEATURES.map(({ icon: Icon, label }, index) => (
                 <Fragment key={label}>
                   {index > 0 && <div className="w-px self-stretch bg-gray-300/70" />}
-                  <div className="flex w-20 flex-col items-center text-center sm:w-24">
+                  <div className="flex w-24 flex-col items-center text-center sm:w-28">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#ede9fe]">
                       <Icon className="h-6 w-6 text-[#7c3aed]" strokeWidth={2} />
                     </div>
@@ -163,39 +150,37 @@ const Register = () => {
           </div>
         </section>
 
-        {/* ================= RIGHT: SIGN UP CARD ================= */}
         <section className="flex flex-1 items-center justify-center px-4 pb-10 sm:px-10 lg:px-16">
-          <div className="w-[90%] max-w-[420px] rounded-2xl border border-white/60 bg-white/90 p-7 shadow-xl shadow-purple-500/20 backdrop-blur-md transition-all duration-300 sm:p-8">
-            {/* Role badge */}
+          <div className="w-[90%] max-w-[520px] rounded-2xl border border-white/60 bg-white/90 p-7 shadow-xl shadow-purple-500/20 backdrop-blur-md transition-all duration-300 sm:p-8">
             <div className="flex items-center justify-center gap-2 rounded-xl bg-[#ede9fe] py-2.5 text-sm font-semibold text-[#6d28d9]">
               <ShieldCheck className="h-4 w-4" strokeWidth={2.2} />
-              Admin / School Account
+              School Self Registration
             </div>
 
-            {/* Heading */}
             <div className="mt-6 text-center">
-              <h3 className="text-[22px] font-bold text-[#1e1b4b]">Create Your Account</h3>
-              <p className="mt-1 text-sm text-gray-500">Sign up to get started with your school portal</p>
+              <h3 className="text-[22px] font-bold text-[#1e1b4b]">Create School Account</h3>
+              <p className="mt-1 text-sm text-gray-500">No email or Google account needed.</p>
             </div>
 
-            {/* Form */}
-            <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
-              <InputField
-                icon={User}
-                type="text"
-                name="username"
-                placeholder="Enter Username"
-                autoComplete="username"
-                value={formData.username}
-                onChange={handleChange('username')}
-                error={errors.username}
-              />
+            <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit} noValidate>
+              <div className="sm:col-span-2">
+                <InputField
+                  icon={Building2}
+                  type="text"
+                  name="schoolName"
+                  placeholder="School Name"
+                  autoComplete="organization"
+                  value={formData.schoolName}
+                  onChange={handleChange('schoolName')}
+                  error={errors.schoolName}
+                />
+              </div>
 
               <InputField
                 icon={Lock}
                 type={showPassword ? 'text' : 'password'}
                 name="password"
-                placeholder="Enter Password"
+                placeholder="Password"
                 autoComplete="new-password"
                 value={formData.password}
                 onChange={handleChange('password')}
@@ -233,11 +218,10 @@ const Register = () => {
                 }
               />
 
-              {/* Submit */}
               <button
                 type="submit"
                 disabled={loading}
-                className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#7c3aed] font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-purple-500/40 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+                className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8b5cf6] to-[#7c3aed] font-bold text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-purple-500/40 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
               >
                 {loading ? (
                   <>
@@ -246,14 +230,13 @@ const Register = () => {
                   </>
                 ) : (
                   <>
-                    Sign Up
+                    Create School Account
                     <ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover:translate-x-1" />
                   </>
                 )}
               </button>
             </form>
 
-            {/* Footer */}
             <p className="mt-6 text-center text-xs text-gray-500">
               Already have an account?{' '}
               <Link

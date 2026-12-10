@@ -1,8 +1,7 @@
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth, roleHomePath } from '../contexts/AuthContext';
 
-// Only checks that the user is logged in (no subscription / trial gating).
-const ProtectedRoute = ({ children, requireSuperAdmin = false }) => {
+const ProtectedRoute = ({ children, roles }) => {
   const { user, loading } = useAuth();
 
   if (loading) {
@@ -13,12 +12,8 @@ const ProtectedRoute = ({ children, requireSuperAdmin = false }) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (requireSuperAdmin && user.role !== 'superadmin') {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  if (!requireSuperAdmin && user.role === 'superadmin') {
-    return <Navigate to="/super-admin" replace />;
+  if (roles?.length && !roles.includes(user.role)) {
+    return <Navigate to={roleHomePath(user.role)} replace />;
   }
 
   return children;

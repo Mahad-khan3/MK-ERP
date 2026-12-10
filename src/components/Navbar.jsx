@@ -43,7 +43,7 @@ export default function Navbar({ onMenuClick }) {
   const navigate = useNavigate()
   const { logout, school } = useAuth()
 
-  const schoolLogo = school?.logo ? school.logo : null
+  const schoolLogo = school?.profilePicture || school?.logo || null
 
   useEffect(() => {
     const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }

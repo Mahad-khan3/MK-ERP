@@ -2,22 +2,27 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Users, GraduationCap, Wallet,
-  BookUser, BarChart3, Settings, X, ChevronDown,
-  LogOut, User, Menu, Search, Bell,
+  BookUser, BarChart3, Settings, X, ChevronDown, ClipboardCheck, Bell,
+  LogOut, User, UserCog, Menu, Search, Sun, Moon, Database,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import GraduationCapArt from './GraduationCapArt'
+import { useTheme } from '../contexts/ThemeContext'
 import schoolBuilding from '../school.webp'
+import logoImg from '../logo.png'
 
 const menuItems = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/students', label: 'Students', icon: Users },
   { path: '/student-profiles', label: 'Student Profiles', icon: GraduationCap },
-  { path: '/fee-management', label: 'Fee Management', icon: Wallet },
+  { path: '/finance', label: 'Finance Management', icon: Wallet },
   { path: '/teachers', label: 'Teacher Management', icon: BookUser },
   { path: '/teacher-profiles', label: 'Teacher Profiles', icon: User },
+  { path: '/appraisals', label: 'Appraisals & Employees', icon: ClipboardCheck },
+  { path: '/notifications', label: 'Alerts & Notifications', icon: Bell },
+  { path: '/backups', label: 'Backup & Restore', icon: Database },
   { path: '/reports', label: 'Reports', icon: BarChart3 },
   { path: '/settings', label: 'Settings', icon: Settings },
+  { path: '/users', label: 'User Accounts', icon: UserCog },
 ]
 
 export default function DashboardLayout({ children }) {
@@ -26,10 +31,23 @@ export default function DashboardLayout({ children }) {
   const profileRef = useRef(null)
   const location = useLocation()
   const navigate = useNavigate()
-  const { logout, school } = useAuth()
+  const { logout, school, user } = useAuth()
+  const { isDark, toggleTheme } = useTheme()
+  const [quickSearch, setQuickSearch] = useState('')
 
-  const schoolLogo = school?.logo || null
-  const schoolName = school?.schoolName || 'MF School'
+  const schoolLogo = school?.profilePicture || school?.logo || null
+  const schoolName = school?.schoolName || 'Your School'
+  const roleMap = {
+    school_admin: 'School Admin',
+    student: 'Student',
+    teacher: 'Teacher',
+    parent: 'Parent',
+    employee: 'Employee',
+    principal: 'Principal',
+    accountant: 'Accountant',
+    receptionist: 'Receptionist',
+  }
+  const roleLabel = roleMap[user?.role] || roleMap[school?.role] || 'School Admin'
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -83,17 +101,13 @@ export default function DashboardLayout({ children }) {
             />
             <div className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-white/50 via-white/10 to-white/40" />
 
-            {/* Logo */}
-            <div className="relative flex h-[96px] items-center justify-between px-6">
-              <Link to="/dashboard" className="flex items-center gap-3">
-                <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-white/30 to-white/5 shadow-[0_0_26px_rgba(255,255,255,0.28)] ring-1 ring-white/40 backdrop-blur">
-                  <GraduationCap className="relative h-6 w-6 text-white drop-shadow-[0_2px_6px_rgba(30,27,75,0.4)]" />
-                  <span className="absolute inset-0 rounded-full bg-white/10 blur-md" />
-                </div>
-                <div className="leading-tight">
-                  <p className="text-[15px] font-extrabold tracking-[0.16em] text-white">MF SCHOOL</p>
-                  <p className="mt-0.5 text-[10px] font-semibold tracking-[0.42em] text-white/70">PORTAL</p>
-                </div>
+            <div className="relative flex h-[84px] items-center justify-between gap-3 px-5">
+              <Link to="/dashboard" className="flex items-center pl-2">
+                <img
+                  src={logoImg}
+                  alt="SchoolCRM Logo"
+                  className="h-16 w-16 shrink-0 object-contain"
+                />
               </Link>
               <button
                 onClick={() => setSidebarOpen(false)}
@@ -133,18 +147,6 @@ export default function DashboardLayout({ children }) {
               })}
             </nav>
 
-            {/* 3D graduation cap illustration */}
-            <div className="relative mt-4 px-5 pb-6">
-              <div className="relative mx-auto flex h-40 w-full items-end justify-center overflow-hidden rounded-[24px] bg-gradient-to-b from-white/15 to-white/5 ring-1 ring-white/20">
-                <div className="pointer-events-none absolute left-1/2 top-1/2 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fuchsia-300/40 blur-2xl" />
-                <div className="pointer-events-none absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40 blur-xl" />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#2E1A87]/40 to-transparent" />
-                <GraduationCapArt className="relative h-36 w-36 animate-float-slow drop-shadow-[0_18px_22px_rgba(30,27,75,0.35)]" />
-              </div>
-              <p className="mt-3 text-center text-[10px] font-semibold tracking-[0.28em] text-white/55">
-                LEARN · GROW · ACHIEVE
-              </p>
-            </div>
           </div>
         </aside>
 
@@ -159,9 +161,9 @@ export default function DashboardLayout({ children }) {
         {/* Main column */}
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
           {/* Top header */}
-          <header className="sticky top-0 z-30">
+          <header className="sticky top-0 z-[100]">
             <div
-              className="relative flex items-center justify-between gap-4 overflow-hidden border-b border-white/40 px-4 py-4 backdrop-blur-xl lg:px-8 dark:border-white/5"
+              className="relative flex items-center justify-between gap-4 border-b border-white/40 px-4 py-4 backdrop-blur-xl lg:px-8 dark:border-white/5"
               style={{ background: 'var(--bg-header)' }}
             >
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#7C3AED]/25 to-transparent" />
@@ -211,19 +213,25 @@ export default function DashboardLayout({ children }) {
                   <Search size={17} className="shrink-0 text-[#7C3AED] dark:text-[#C4B5FD]" />
                   <input
                     type="text"
-                    placeholder="Search anything…"
+                    value={quickSearch}
+                    onChange={(e) => setQuickSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && quickSearch.trim()) {
+                        navigate(`/students?search=${encodeURIComponent(quickSearch.trim())}`)
+                      }
+                    }}
+                    placeholder="Search students…"
+                    aria-label="Search students"
                     className="w-40 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] lg:w-48"
                   />
                 </div>
 
                 <button
-                  className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/60 text-[#5B21B6] ring-1 ring-white/70 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(124,58,237,0.18)] dark:bg-white/10 dark:text-white dark:ring-white/10"
-                  aria-label="Notifications"
+                  onClick={toggleTheme}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/60 text-[#5B21B6] ring-1 ring-white/70 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(124,58,237,0.18)] dark:bg-white/10 dark:text-white dark:ring-white/10"
+                  aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
                 >
-                  <Bell size={19} />
-                  <span className="absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-[#FB7185] to-[#EF4444] text-[10px] font-bold text-white shadow-[0_4px_10px_rgba(239,68,68,0.45)] ring-2 ring-white dark:ring-[#211B45]">
-                    3
-                  </span>
+                  {isDark ? <Sun size={19} /> : <Moon size={19} />}
                 </button>
 
                 <div className="relative" ref={profileRef}>
@@ -242,7 +250,7 @@ export default function DashboardLayout({ children }) {
                       <p className="max-w-[120px] truncate text-[13px] font-bold text-[var(--text-primary)]">
                         {schoolName}
                       </p>
-                      <p className="text-[11px] font-medium text-[var(--text-secondary)]">Administrator</p>
+                      <p className="text-[11px] font-medium text-[var(--text-secondary)]">{roleLabel}</p>
                     </div>
                     <ChevronDown
                       size={15}
@@ -254,7 +262,7 @@ export default function DashboardLayout({ children }) {
 
                   {profileOpen && (
                     <div
-                      className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-2xl border border-[var(--border-primary)] shadow-[0_18px_40px_rgba(30,27,75,0.18)] backdrop-blur-xl"
+                      className="absolute right-0 z-[100] mt-2 w-48 overflow-hidden rounded-2xl border border-[var(--border-primary)] shadow-[0_18px_40px_rgba(30,27,75,0.18)] backdrop-blur-xl"
                       style={{ background: 'var(--bg-elevated)' }}
                     >
                       <button
